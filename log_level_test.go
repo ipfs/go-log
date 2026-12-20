@@ -3,6 +3,8 @@ package log
 import (
 	"encoding/json"
 	"io"
+	"fmt"
+	"sync"
 	"testing"
 
 	"github.com/stretchr/testify/require"
@@ -153,4 +155,23 @@ func TestLogLevelString(t *testing.T) {
 	for i := range testLevels {
 		require.Equal(t, expectNames[i], testLevels[i].String(), "unexpected name for level")
 	}
+}
+
+func TestSubsystemLevelNamesConcurrent(t *testing.T) {
+	var wg sync.WaitGroup
+	wg.Add(2)
+	go func() {
+		defer wg.Done()
+		for i := 0; i < 200; i++ {
+			_ = Logger(fmt.Sprintf("concurrent-subsys-%d", i))
+		}
+	}()
+	go func() {
+		defer wg.Done()
+		for i := 0; i < 200; i++ {
+			_ = SubsystemLevelNames()
+			_, _ = SubsystemLevelName(fmt.Sprintf("concurrent-subsys-%d", i))
+		}
+	}()
+	wg.Wait()
 }
