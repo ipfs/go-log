@@ -55,7 +55,9 @@ func SubsystemLevelName(subsys string) (string, error) {
 	if subsys == DefaultName {
 		return DefaultLevel().String(), nil
 	}
+	loggerMutex.RLock()
 	lvl, ok := levels[subsys]
+	loggerMutex.RUnlock()
 	if !ok {
 		return "", ErrNoSuchLogger
 	}
@@ -66,9 +68,11 @@ func SubsystemLevelName(subsys string) (string, error) {
 // levels as strings. The map includes the default log level identified by the
 // defaultName string as the map key.
 func SubsystemLevelNames() map[string]string {
-	result := make(map[string]string, len(levels)+1)
+	loggerMutex.RLock()
+	defer loggerMutex.RUnlock()
 
-	result[DefaultName] = DefaultLevel().String()
+	result := make(map[string]string, len(levels)+1)
+	result[DefaultName] = defaultLevel.String()
 
 	for name, level := range levels {
 		result[name] = level.Level().String()
